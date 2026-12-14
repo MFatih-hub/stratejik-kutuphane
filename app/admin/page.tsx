@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase-server';
 import { CATEGORIES, formatDate, timeAgo, hasRealContent } from '@/lib/helpers';
 import { STATUS_LABELS, type ReadingStatus } from '@/lib/reading';
 import RefreshButton from './refresh-button';
+import muhPlan from '@/lib/plan-muhendislik.json';
 
 export const revalidate = 0;
 
@@ -11,6 +12,10 @@ export const revalidate = 0;
 // Eskiden bütün kayıtlar tek seferde çekiliyordu; 3.650+ eserle yavaşlamasın
 // diye artık sayfa sayfa (50'şer), filtre ve aramayla çalışır.
 const PAGE = 50;
+// Mühendislik kısmının kurulum verisi: [sıra, başlık, kuruluş, yayın, durak, çekirdek, okundu]
+const MUH = (muhPlan as unknown as { eserler: [number, string, string | null, string | null, string, number, number][] }).eserler;
+const MUH_FIRST = MUH[0]?.[0] ?? 0;
+const MUH_LAST = MUH[MUH.length - 1]?.[0] ?? 0;
 type Tur = 'kitap_tahlili' | 'yazi';
 type Durum = 'hepsi' | ReadingStatus | 'taslak';
 type Params = { tur?: string; durum?: string; q?: string; sayfa?: string };
@@ -59,11 +64,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Params
     count((x) => x.eq('post_type', 'kitap_tahlili').eq('reading_status', 'yazildi')),
     // Yeni okuma planı kurulduysa ★ eserler vardır
     count((x) => x.eq('post_type', 'kitap_tahlili').contains('tags', ['cekirdek'])),
-    // Mühendislik kısmı (#1016 ve sonrası) eklendi mi
-    count((x) => x.eq('post_type', 'kitap_tahlili').gte('reading_order', 1016).contains('tags', ['cekirdek'])),
+    // Mühendislik kısmı (#1016 ve sonrası) kurulu ve güncel mi: plandaki her eser yerinde mi
+    supabase.from('posts').select('reading_order, title, reading_module').eq('post_type', 'kitap_tahlili')
+      .gte('reading_order', MUH_FIRST).lte('reading_order', MUH_LAST).range(0, 1999),
   ]);
   const planReady = !planRows.error && (planRows.count || 0) > 0;
-  const muhReady = !muhRows.error && (muhRows.count || 0) > 0;
+  const muhRowsData = (muhRows.data || []) as { reading_order: number; title: string; reading_module: string | null }[];
+  const muhHave = new Set(muhRowsData.map((r) => `${r.reading_order}\u0000${r.title}\u0000${r.reading_module}`));
+  const muhPlaced = MUH.filter((e) => muhHave.has(`${e[0]}\u0000${e[1]}\u0000${e[4]}`)).length;
+  const muhTitles = new Set(MUH.map((e) => e[1]));
+  const muhAny = muhRowsData.some((r) => muhTitles.has(r.title));
+  const muhState: 'yok' | 'eski' | 'tamam' = muhRows.error ? 'tamam' : !muhAny ? 'yok' : muhPlaced < MUH.length ? 'eski' : 'tamam';
   const statusReady = !okunuyor.error;
 
   // "Yazılar": kitap tahlili olmayan her kayıt (kaldırılmış eski türler de burada görünür)
@@ -117,10 +128,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Params
         </div>
       )}
 
-      {planReady && !muhReady && (
+      {planReady && muhState !== 'tamam' && (
         <div className="today-banner">
-          Okuma planının yeni kısmı hazır: Mühendislik (498 standart ve el kitabı, 40 durak).{' '}
-          <Link href="/admin/plan-ekle">Mühendislik kısmını ekle</Link>
+          {muhState === 'yok'
+            ? `Okuma planının yeni kısmı hazır: Mühendislik (${MUH.length} standart ve el kitabı; önce ★ çekirdek okuma yolu, sonra başvuru rafı).`
+            : 'Mühendislik kısmı yeniden düzenlendi: önce ★ çekirdek okuma yolu, sonra başvuru rafı.'}{' '}
+          <Link href="/admin/plan-ekle">{muhState === 'yok' ? 'Mühendislik kısmını kur' : 'Mühendislik kısmını güncelle'}</Link>
         </div>
       )}
 

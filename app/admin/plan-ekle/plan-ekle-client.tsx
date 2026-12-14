@@ -1,10 +1,11 @@
 'use client';
 
-// Okuma planına yeni bir kısım ekler (lib/plan-muhendislik.json: sistem
-// mühendisliği standartları ve el kitapları, #1016'dan itibaren). Mevcut
-// eserlere dokunmaz, hiçbir şey silmez. Planın sıra numaralarını önceden başka
-// bir eser kullanıyorsa o eser kısmın sonrasına kaydırılır.
-// Yarıda kalırsa tekrar basmak güvenlidir: yerine oturmuş eserler atlanır.
+// Okuma planının Mühendislik kısmını kurar ya da günceller (lib/plan-muhendislik.json:
+// #1016'dan itibaren önce çekirdek okuma yolu, sonra başvuru rafı). Ev kütüphanesine
+// dokunmaz, hiçbir şey silmez. Kısmın önceki sürümü kuruluysa eserler başlıklarından
+// tanınır ve yeni sıralarına, duraklarına taşınır (adresleri, notları, okuma
+// durumları korunur). Kısmın sıra numaralarını başka bir eser kullanıyorsa o eser
+// kısmın sonrasına kaydırılır. Yarıda kalırsa tekrar basmak güvenlidir.
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase-browser';
@@ -14,8 +15,9 @@ import { slugify } from '@/lib/helpers';
 // [sıra, başlık, kuruluş/yazar, yayın bilgisi, durak, çekirdek 0/1, okundu 0/1]
 type Entry = [number, string, string | null, string | null, string, number, number];
 export type PlanEki = { surum: string; kisim: string; eserler: Entry[] };
-type Row = { id: number; slug: string; title: string; reading_order: number | null; reading_module: string | null };
-type Scan = { rows: Row[]; placed: Map<number, Row>; conflicts: Row[]; slugs: Set<string>; maxOrder: number };
+type Row = { id: number; slug: string; title: string; reading_order: number | null; reading_module: string | null;
+  tags: string[] | null; book_author: string | null; source_name: string | null };
+type Scan = { rows: Row[]; placed: Map<number, Row>; moved: Map<number, Row>; conflicts: Row[]; slugs: Set<string>; maxOrder: number };
 
 const PAGE = 1000;
 const CORE_TAG = 'cekirdek';
@@ -53,7 +55,7 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
 
   async function readSite(supabase: any): Promise<Scan> {
     const rows = await fetchAll<Row>(() => supabase.from('posts')
-      .select('id, slug, title, reading_order, reading_module').eq('post_type', 'kitap_tahlili').order('id', { ascending: true }));
+      .select('id, slug, title, reading_order, reading_module, tags, book_author, source_name').eq('post_type', 'kitap_tahlili').order('id', { ascending: true }));
     const others = await fetchAll<{ slug: string }>(() => supabase.from('posts')
       .select('slug').neq('post_type', 'kitap_tahlili').order('id', { ascending: true }));
     const placed = new Map<number, Row>();
@@ -61,10 +63,22 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
       const e = r.reading_order != null ? byOrder.get(r.reading_order) : undefined;
       if (e && r.title === e[1] && r.reading_module === e[4] && !placed.has(e[0])) placed.set(e[0], r);
     }
-    const placedIds = new Set([...placed.values()].map((r) => r.id));
-    const conflicts = rows.filter((r) => !placedIds.has(r.id) && r.reading_order != null && r.reading_order >= first && r.reading_order <= last);
+    const usedIds = new Set([...placed.values()].map((r) => r.id));
+    // Önceki sürümden kalan eserler: aynı başlık, kısmın bölgesinde (#first ve sonrası)
+    const byTitle = new Map<string, Row[]>();
+    for (const r of rows) {
+      if (usedIds.has(r.id) || r.reading_order == null || r.reading_order < first) continue;
+      const l = byTitle.get(r.title) || []; l.push(r); byTitle.set(r.title, l);
+    }
+    const moved = new Map<number, Row>();
+    for (const e of eserler) {
+      if (placed.has(e[0])) continue;
+      const r = (byTitle.get(e[1]) || []).find((x) => !usedIds.has(x.id));
+      if (r) { moved.set(e[0], r); usedIds.add(r.id); }
+    }
+    const conflicts = rows.filter((r) => !usedIds.has(r.id) && r.reading_order != null && r.reading_order >= first && r.reading_order <= last);
     const maxOrder = rows.reduce((m, r) => Math.max(m, r.reading_order ?? 0), 0);
-    return { rows, placed, conflicts, slugs: new Set([...rows.map((r) => r.slug), ...others.map((o) => o.slug)]), maxOrder };
+    return { rows, placed, moved, conflicts, slugs: new Set([...rows.map((r) => r.slug), ...others.map((o) => o.slug)]), maxOrder };
   }
 
   async function doScan() {
@@ -97,7 +111,24 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
         next++;
       }
 
-      // 2) Eksik eserleri ekle (100'er satır)
+      // 2) Önceki sürümden kalan eserleri yeni sıra ve duraklarına taşı
+      const moves = [...s.moved.entries()];
+      let mv = 0;
+      setProgress({ label: 'Eserler yeni yerlerine taşınıyor', n: 0, total: moves.length });
+      for (const part of chunks(moves, 6)) {
+        await Promise.all(part.map(async ([o, r]) => {
+          const e = byOrder.get(o)!;
+          const { error } = await supabase.from('posts').update({
+            reading_order: e[0], reading_module: e[4], tags: e[5] ? [CORE_TAG] : [], book_author: e[2], source_name: e[3],
+          }).eq('id', r.id);
+          if (error) throw new Error(`«${r.title}» taşınamadı: ${error.message}`);
+        }));
+        mv += part.length;
+        setProgress({ label: 'Eserler yeni yerlerine taşınıyor', n: mv, total: moves.length });
+      }
+      if (moves.length) say(`${moves.length} eser yeni sırasına ve durağına taşındı (adresleri, notları ve okuma durumları korundu).`);
+
+      // 3) Eksik eserleri ekle (100'er satır)
       const used = new Set(s.slugs);
       const slugFor = (e: Entry) => {
         const base = slugify(e[1]).substring(0, 60).replace(/-+$/, '') || 'eser';
@@ -107,7 +138,7 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
         return sl;
       };
       const nowIso = new Date().toISOString();
-      const missing = eserler.filter((e) => !s.placed.has(e[0]));
+      const missing = eserler.filter((e) => !s.placed.has(e[0]) && !s.moved.has(e[0]));
       const rowFor = (e: Entry, slug: string) => ({
         slug, title: e[1], subtitle: null, content: '', content_format: 'html', excerpt: null, cover_image_url: null,
         category: 'teknoloji', tags: e[5] ? [CORE_TAG] : [], reading_minutes: 1, is_published: true, published_at: nowIso,
@@ -134,9 +165,9 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
         setProgress({ label: 'Eserler ekleniyor', n: added, total: missing.length });
       }
       if (added) say(`${added} eser eklendi.`);
-      else say('Eklenecek eser kalmamış; kısım zaten yerinde.');
+      else if (!moves.length) say('Değişecek bir şey yok; kısım zaten yerinde.');
 
-      // 3) Denetle
+      // 4) Denetle
       const after = await fetchAll<{ reading_order: number | null }>(() => supabase.from('posts')
         .select('reading_order').eq('post_type', 'kitap_tahlili').gte('reading_order', first).lte('reading_order', last).order('id', { ascending: true }));
       const orders = new Set(after.map((r) => r.reading_order));
@@ -152,34 +183,35 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
       setScan(null);
     } catch (e: any) {
       setProgress(null);
-      say('HATA: ' + (e?.message || String(e)) + ' — Kaldığı yerden devam etmek için önce "Siteyi tara", sonra "Ekle".');
+      say('HATA: ' + (e?.message || String(e)) + ' — Kaldığı yerden devam etmek için önce "Siteyi tara", sonra "Uygula".');
     } finally {
       setMode(null);
     }
   }
 
-  const missingCount = scan ? N - scan.placed.size : 0;
+  const missingCount = scan ? N - scan.placed.size - scan.moved.size : 0;
 
   return (
     <div className="ld">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link href="/admin">Admin</Link><span className="breadcrumb-sep">›</span><span>{ek.kisim} kısmını ekle</span>
+        <Link href="/admin">Admin</Link><span className="breadcrumb-sep">›</span><span>{ek.kisim} kısmını kur</span>
       </nav>
 
       <section className="blog-hero" style={{ paddingBottom: 12 }}>
         <div className="hero-eyebrow"><span className="hero-dot"></span>Okuma planı · {ek.surum}</div>
-        <h1 className="blog-hero-title">{ek.kisim} kısmını ekle</h1>
+        <h1 className="blog-hero-title">{ek.kisim} kısmını kur</h1>
         <p className="blog-hero-sub">
-          Okuma planının sonuna <strong>{N} eser</strong> eklenir (#{first}–{last}), {stats.duraks} durak, ★ {stats.core} çekirdek.
-          Ev kütüphanesindeki eserlere dokunulmaz, hiçbir şey silinmez.
+          Okuma planının sonunda <strong>{N} eser</strong> (#{first}–{last}): önce ★ {stats.core} eserlik çekirdek okuma yolu,
+          sonra ihtiyaç duydukça başvurulacak raf; {stats.duraks} durak. Ev kütüphanesine dokunulmaz, hiçbir şey silinmez.
+          Kısmın önceki sürümü kuruluysa eserler yeni yerlerine taşınır.
         </p>
       </section>
 
       <section className="ld-section">
         <p className="section-title">Nasıl uygulanır</p>
         <ol className="ld-steps">
-          <li>&quot;Siteyi tara&quot;ya bas; kaç eserin ekleneceği görünür.</li>
-          <li>&quot;Ekle&quot;ye bas. Bir dakika kadar sürer; sayfayı kapatma. Yarıda kalırsa tarayıp tekrar basmak güvenlidir.</li>
+          <li>&quot;Siteyi tara&quot;ya bas; kaç eserin taşınacağı ve ekleneceği görünür.</li>
+          <li>&quot;Uygula&quot;ya bas. Bir iki dakika sürer; sayfayı kapatma. Yarıda kalırsa tarayıp tekrar basmak güvenlidir.</li>
         </ol>
         <button className="btn" onClick={doScan} disabled={running}>{mode === 'tara' ? 'Taranıyor…' : 'Siteyi tara'}</button>
       </section>
@@ -189,6 +221,7 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
           <div className="ld-cards">
             <div className="ld-card"><span className="ld-num">{scan.rows.length}</span><span>eser şu an planda</span></div>
             <div className="ld-card"><span className="ld-num">{scan.placed.size}</span><span>bu kısımdan zaten yerinde</span></div>
+            <div className="ld-card"><span className="ld-num">{scan.moved.size}</span><span>yeni yerine taşınacak</span></div>
             <div className="ld-card"><span className="ld-num">{missingCount}</span><span>eser eklenecek</span></div>
             <div className="ld-card"><span className="ld-num">{scan.conflicts.length}</span><span>eser sona kaydırılacak</span></div>
           </div>
@@ -202,7 +235,7 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
 
       <section className="ld-apply">
         <button className="btn btn-primary" onClick={apply} disabled={running || !scan}>
-          {mode === 'uygula' ? 'Ekleniyor…' : `Ekle (${N} eser)`}
+          {mode === 'uygula' ? 'Uygulanıyor…' : `Uygula (${N} eser)`}
         </button>
         {progress && (
           <div className="book-progress" aria-label="İlerleme" style={{ marginTop: 10 }}>
@@ -215,7 +248,7 @@ export default function PlanEkleClient({ ek }: { ek: PlanEki }) {
         {log.length > 0 && <ul className="ld-log">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
         {done && (
           <p className="form-hint" style={{ marginTop: 8 }}>
-            Bitti. Plan bir dakika içinde sitede yenilenir: <Link href="/kitap-tahlilleri#duraklar">Okuma planı</Link>
+            Bitti. Plan bir dakika içinde sitede yenilenir: <Link href="/kitap-tahlilleri#kisim-muhendislik-yolu">Mühendislik yolu</Link>
           </p>
         )}
       </section>

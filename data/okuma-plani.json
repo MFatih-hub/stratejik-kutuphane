@@ -235,7 +235,67 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Mühendislik yolu",
+      "ad": "Sistem Mühendisliğini Tanımak",
+      "duraklar": [
+        "İlk Okumalar: Sistem Mühendisliğinin Dili",
+        "Ana El Kitapları: INCOSE, SEBoK ve DoD"
+      ]
+    },
+    {
+      "kisim": "Mühendislik yolu",
+      "ad": "Süreç Standartları ve Kurumların Uygulaması",
+      "duraklar": [
+        "MIL-STD-499A'dan ISO/IEC/IEEE 15288'e: Süreç Standartları",
+        "Kurumlar Sistem Mühendisliğini Nasıl Uygular"
+      ]
+    },
+    {
+      "kisim": "Mühendislik yolu",
+      "ad": "Gereksinimden Mimariye",
+      "duraklar": [
+        "Gereksinim Mühendisliğinin Esasları",
+        "Mimari Düşünce ve Model Tabanlı Sistem Mühendisliği"
+      ]
+    },
+    {
+      "kisim": "Mühendislik yolu",
+      "ad": "Teknik Yönetimin Temel Araçları",
+      "duraklar": [
+        "Teknik İncelemeler: SRR'den PCA'ya",
+        "Konfigürasyon Yönetimi ve Teknik Veri",
+        "Risk, Karar ve İş Kırılımı"
+      ]
+    },
+    {
+      "kisim": "Mühendislik yolu",
+      "ad": "Doğrulama, Test ve Kalitenin Esasları",
+      "duraklar": [
+        "Doğrulama ve Çevresel Testler",
+        "Havacılıkta Kalite ve Üretim"
+      ]
+    },
+    {
+      "kisim": "Mühendislik yolu",
+      "ad": "Güvenilirlik, Bakım ve Destek Mühendisliği",
+      "duraklar": [
+        "Güvenilirlik Mühendisliğinin Esasları",
+        "Arıza Analizi Yöntemleri: FMECA, FTA, FRACAS",
+        "Bakım Yapılabilirlik, RCM ve Ürün Desteği"
+      ]
+    },
+    {
+      "kisim": "Mühendislik yolu",
+      "ad": "Emniyet, Sertifikasyon ve Uçuşa Elverişlilik",
+      "duraklar": [
+        "Sistem Emniyeti: MIL-STD-882E ve ARP4761A",
+        "Sivil Havacılıkta Geliştirme ve Sertifikasyon",
+        "Askerî Uçuşa Elverişlilik ve Yapısal Bütünlük",
+        "Hava Aracı Elektrik ve Dış Yük Arayüzleri"
+      ]
+    },
+    {
+      "kisim": "Başvuru rafı",
       "ad": "Sistem Mühendisliğinin Temelleri",
       "duraklar": [
         "Sistem Mühendisliğine Giriş: Temel El Kitapları",
@@ -244,7 +304,7 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Gereksinim, Mimari ve Model Tabanlı Sistem Mühendisliği",
       "duraklar": [
         "Gereksinim Mühendisliği ve Spesifikasyon Yazımı",
@@ -253,7 +313,7 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Teknik Yönetim",
       "duraklar": [
         "Teknik İncelemeler ve Denetimler",
@@ -263,16 +323,15 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Doğrulama, Test ve Kalite",
       "duraklar": [
-        "Doğrulama, Geçerleme ve Kalifikasyon",
-        "Çevresel ve Elektromanyetik Testler",
+        "Doğrulama, Kalifikasyon ve Test",
         "Kalite ve Üretim Yönetimi"
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Güvenilirlik, Bakım ve Lojistik",
       "duraklar": [
         "Güvenilirlik Programı ve Tahmini",
@@ -284,17 +343,16 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Sistem Emniyeti ve Uçuşa Elverişlilik",
       "duraklar": [
         "Sistem Emniyeti",
         "Sivil Havacılık Sertifikasyonu",
-        "Askerî Uçuşa Elverişlilik",
-        "Bütünlük Programları: Yapı, Mekanik, İtki ve Kablo"
+        "Askerî Uçuşa Elverişlilik ve Bütünlük Programları"
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Hava Aracı Sistemleri",
       "duraklar": [
         "Elektrik Gücü ve Elektronik Donanım",
@@ -303,7 +361,7 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Uzay Sistemleri",
       "duraklar": [
         "ECSS: Sistem, Yönetim ve Doğrulama",
@@ -317,7 +375,7 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Gemi Sistemleri, Tanımlama ve Diğer",
       "duraklar": [
         "Gemi Sistemleri",
@@ -328,7 +386,7 @@
       ]
     },
     {
-      "kisim": "Mühendislik",
+      "kisim": "Başvuru rafı",
       "ad": "Tarihî ve İptal Edilmiş Standartlar",
       "duraklar": [
         "Tarihî ve İptal Edilmiş Standartlar"
