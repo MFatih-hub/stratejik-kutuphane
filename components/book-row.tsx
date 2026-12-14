@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import type { Book } from '@/lib/public-data';
 import { bookHref } from '@/lib/public-data';
-import { BookState } from './admin-bits';
+import { BookDrawer, BookState, BookTools } from './admin-bits';
 
-/** Okuma planında bir satır: sıra no, eser, yazar ve yayınevi; tahlili varsa sayfasına gider. */
+/**
+ * Okuma planında bir satır: sıra no, eser, yazar ve yayınevi; tahlili varsa sayfasına gider.
+ * Yöneticiye ayrıca kaldığı sayfa, PDF düğmesi ve satırın altında açılan bir çekmece
+ * (sayfa notu, PDF yükleme) görünür; ziyaretçi için hiçbiri çizilmez.
+ */
 export default function BookRow({ book }: { book: Book }) {
   const inner = (
     <>
@@ -18,6 +22,7 @@ export default function BookRow({ book }: { book: Book }) {
         )}
       </span>
       <span className="row-end">
+        <BookTools id={book.id} linked={!!book.written} />
         {book.written ? (
           <span className="row-tag">Tahlil</span>
         ) : (
@@ -27,9 +32,14 @@ export default function BookRow({ book }: { book: Book }) {
     </>
   );
   const id = book.order != null ? `eser-${book.order}` : undefined;
-  return book.written ? (
-    <Link href={bookHref(book.slug)} className="row row-num-start" id={id}>{inner}</Link>
-  ) : (
-    <div className="row row-num-start" id={id}>{inner}</div>
+  return (
+    <>
+      {book.written ? (
+        <Link href={bookHref(book.slug)} className="row row-num-start" id={id}>{inner}</Link>
+      ) : (
+        <div className="row row-num-start" id={id}>{inner}</div>
+      )}
+      <BookDrawer id={book.id} />
+    </>
   );
 }

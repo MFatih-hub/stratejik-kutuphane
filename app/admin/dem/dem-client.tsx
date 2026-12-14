@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase-browser';
 import { NOTE_KINDS, istanbulDay, markReadingDay } from '@/lib/reading';
 import { refreshSite } from '@/lib/admin-client';
 import NoteBody from '@/components/note-body';
+import { PDF_TABLE, type PdfInfo, openPdf, pageNumber, prefetchSigned } from '@/lib/reading-pdf';
 
 
 type Book = {
@@ -493,6 +494,20 @@ function CurrentBook({ book, today, notes, busy, onAdd, onDelete, onUpdate, onPa
   const [body, setBody] = useState('');
   const [page, setPage] = useState(book.current_page || '');
   const [saving, setSaving] = useState(false);
+  // Eserin PDF'i yüklüyse (durak sayfasındaki çekmeceden) buradan da açılır
+  const pdfClient = useMemo(() => createClient(), []);
+  const [pdf, setPdf] = useState<PdfInfo | null>(null);
+  useEffect(() => {
+    let live = true;
+    setPdf(null);
+    pdfClient.from(PDF_TABLE).select('path, name, size').eq('post_id', book.id).maybeSingle()
+      .then(({ data }: { data: PdfInfo | null }) => {
+        if (!live || !data?.path) return;
+        setPdf(data);
+        prefetchSigned(pdfClient, [data.path]).catch(() => {});
+      }, () => {});
+    return () => { live = false; };
+  }, [book.id, pdfClient]);
   const [editing, setEditing] = useState<number | null>(null);
   const [editText, setEditText] = useState('');
   // Oturum bitirilirken: süre (dk) ve kaldığın sayfa
@@ -537,15 +552,22 @@ function CurrentBook({ book, today, notes, busy, onAdd, onDelete, onUpdate, onPa
           </h2>
           {book.book_author && <p className="today-author">{book.book_author}</p>}
         </div>
-        <label className="page-field" aria-label="Kaldığın sayfa">
-          <input
-            className="input"
-            value={page}
-            onChange={(e) => setPage(e.target.value)}
-            onBlur={() => onPage(book, page)}
-            placeholder="Sayfa"
-          />
-        </label>
+        <div className="current-tools">
+          {pdf && (
+            <button type="button" className="btn btn-sm" onClick={() => openPdf(pdfClient, pdf.path, page)}>
+              {pageNumber(page) ? `PDF'i aç · s.\u00a0${pageNumber(page)}` : "PDF'i aç"}
+            </button>
+          )}
+          <label className="page-field" aria-label="Kaldığın sayfa">
+            <input
+              className="input"
+              value={page}
+              onChange={(e) => setPage(e.target.value)}
+              onBlur={() => onPage(book, page)}
+              placeholder="Sayfa"
+            />
+          </label>
+        </div>
       </div>
 
       {timing && (

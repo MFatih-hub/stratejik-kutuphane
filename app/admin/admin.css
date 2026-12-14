@@ -685,6 +685,7 @@ body:has(.admin-shell) { --page: 1200px; }
 .admin-shell .today-empty { text-align: center; padding: 2.25rem 1.5rem; }
 .admin-shell .today-empty .btn { margin-top: 1rem; }
 .admin-shell .current-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.admin-shell .current-tools { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .admin-shell .page-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-tertiary); }
 .admin-shell .page-field .input { width: 120px; padding: 7px 10px; font-size: 14px; text-transform: none; letter-spacing: 0; }
 .admin-shell .note-form { margin-top: 1.1rem; }

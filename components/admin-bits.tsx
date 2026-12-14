@@ -9,6 +9,8 @@ import dynamic from 'next/dynamic';
 import { useIsAdmin } from '@/lib/admin-client';
 
 const ReadToggle = dynamic(() => import('./read-toggle'), { ssr: false });
+const Tools = dynamic(() => import('./book-tools').then((m) => m.BookTools), { ssr: false });
+const Drawer = dynamic(() => import('./book-tools').then((m) => m.BookDrawer), { ssr: false });
 
 export function NavAdminLinks() {
   const admin = useIsAdmin();
@@ -34,6 +36,20 @@ export function BookState({ id, status, done, labeled = false }: { id: number; s
   if (status === 'okunuyor' && !done) return <span className="row-tag">Okunuyor</span>;
   if (done) return labeled ? <span className="row-tag"><Check /> Okundu</span> : <Check />;
   return null;
+}
+
+/** Satırda yöneticiye: kaldığın sayfa, PDF düğmesi ve çekmeceyi açan ok. */
+export function BookTools({ id, linked = false }: { id: number; linked?: boolean }) {
+  const admin = useIsAdmin();
+  if (!admin) return null;
+  return <Tools id={id} linked={linked} />;
+}
+
+/** Satırın altında açılan çekmece: sayfa notu ve PDF yükleme. */
+export function BookDrawer({ id }: { id: number }) {
+  const admin = useIsAdmin();
+  if (!admin) return null;
+  return <Drawer id={id} />;
 }
 
 function Check() {

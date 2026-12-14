@@ -933,6 +933,81 @@ sup.fn-ref a { padding: 0 1px 0 0.5px; font-weight: 600; text-decoration: none; 
 }
 .read-toggle.is-read { background: var(--tint); color: var(--link); }
 .read-toggle:disabled { opacity: 0.5; cursor: progress; }
+
+/* ---------- Okuma araçları (yalnızca yönetici): kaldığın sayfa ve PDF ---------- */
+.book-tools { display: inline-flex; align-items: center; gap: 8px; }
+.book-page {
+  max-width: 9em;
+  overflow: hidden;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+}
+.pdf-pill {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--tint);
+  color: var(--link);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.pdf-pill:hover { background: color-mix(in srgb, var(--link) 24%, transparent); }
+.drawer-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.drawer-toggle:hover { background: var(--fill-2); color: var(--text-2); }
+.drawer-toggle svg { transition: transform 0.2s ease; }
+.drawer-toggle.is-open svg { transform: rotate(180deg); }
+.row-tap { cursor: pointer; }
+@media (hover: hover) { .row-tap:hover { background: var(--fill); } }
+.row-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 24px 14px 70px;
+  background: var(--fill);
+}
+.row-drawer::before,
+.row-drawer + .row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 70px;
+  right: 0;
+  border-top: 1px solid var(--sep);
+}
+.row-drawer.is-drag { background: var(--tint); box-shadow: inset 0 0 0 2px var(--link); }
+.drawer-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 32px; margin: 0; }
+.drawer-label { flex: 0 0 112px; font-size: 13px; color: var(--text-2); }
+.input.drawer-page { flex: none; width: 128px; padding: 4px 10px; border-radius: 9px; font-size: 15px; }
+.drawer-hint { font-size: 12px; line-height: 1.4; color: var(--text-3); }
+.drawer-setup code { font-size: 12px; color: var(--text-2); }
+.drawer-file { display: flex; flex: 1 1 140px; min-width: 0; font-size: 13px; color: var(--text-2); }
+.drawer-file-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.drawer-file-size { flex: none; white-space: nowrap; }
+.drawer-actions { display: inline-flex; gap: 2px; margin-left: auto; }
+.drawer-progress { display: flex; flex: 1 1 200px; align-items: center; gap: 10px; }
+.drawer-bar { flex: 1 1 auto; max-width: 260px; height: 4px; overflow: hidden; border-radius: 4px; background: var(--fill-2); }
+.drawer-bar > span { display: block; height: 100%; background: var(--link); transition: width 0.2s ease; }
+.drawer-error { margin: 0; font-size: 13px; color: var(--danger); }
+.drawer-foot { margin: 0; font-size: 12px; color: var(--text-3); }
 .admin-only { margin-top: 16px; }
 .admin-only:empty { display: none; }
 .concept-tag { color: var(--text-2); }
@@ -1141,6 +1216,15 @@ body:has(.admin-shell) .foot-index { display: none; }
   .row + .row::before { left: 16px; }
   .row-num { flex-basis: 28px; }
   .row-num-start + .row-num-start::before { left: 54px; }
+  .row-drawer { padding: 10px 16px 12px 54px; }
+  .row-drawer::before, .row-drawer + .row::before { left: 54px; }
+  .drawer-label { flex-basis: 100px; }
+  .input.drawer-page { font-size: 16px; } /* iOS yakınlaştırmasın */
+  .drawer-foot-note { display: none; }
+  /* Dar ekranda başlığa yer kalsın: sayfa notu çekmecede ve "Aç" düğmesinde görünür;
+     satıra dokunmak çekmeceyi açtığı için ok yalnızca bağlantılı satırlarda kalır */
+  .book-tools .book-page { display: none; }
+  .row-tap .drawer-toggle { display: none; }
   .plan-part-head { font-size: 17px; }
   .plan-part + .plan-part { margin-top: 36px; }
   .article { padding: 44px 0 64px; }
