@@ -5,6 +5,7 @@ import BookRow from '@/components/book-row';
 import { CardGrid, Masthead, ShelfHead, durakTone } from '@/components/cards';
 import { Chevron } from '@/components/icons';
 import { OG_IMAGE, SITE_URL } from '@/lib/site';
+import { slugify } from '@/lib/helpers';
 
 export const dynamic = 'force-static';
 // Yönetim panelinde kayıt olunca anında yenilenir; ayrıca günde bir kendiliğinden.
@@ -31,6 +32,18 @@ export default async function KitapTahlilleriPage() {
   const nf = new Intl.NumberFormat('tr-TR');
   const duraks = new Map(list.duraks.map((d) => [d.name, d.index]));
   const current = list.current[0] || null;
+  // Bölümleri kısımlara ayır (Ev kütüphanesi, Mühendislik); planda olmayan "Diğer" sona
+  const kisimlar: { ad: string; slug: string; bolumler: typeof list.bolumler; total: number; done: number }[] = [];
+  for (const b of list.bolumler) {
+    let k = kisimlar.find((x) => x.ad === b.kisim);
+    if (!k) {
+      k = { ad: b.kisim, slug: slugify(b.kisim || 'diger'), bolumler: [], total: 0, done: 0 };
+      kisimlar.push(k);
+    }
+    k.bolumler.push(b);
+    k.total += b.total;
+    k.done += b.done;
+  }
   const reading = list.current.some((b) => b.status === 'okunuyor');
   const currentHref = current
     ? current.module
@@ -77,24 +90,34 @@ export default async function KitapTahlilleriPage() {
             sub={`${nf.format(list.done)} eser okundu · ★\u00a0${nf.format(list.core)} çekirdek.`}
           />
           <div className="plan">
-            {list.bolumler.map((b) => (
-              <section key={b.ad} className="plan-part" aria-labelledby={`bolum-${b.no}`}>
-                <h3 className="plan-part-head" id={`bolum-${b.no}`}>
-                  {b.roman && <span className="plan-part-num">{b.roman}</span>}
-                  <span className="plan-part-name">{b.ad}</span>
-                  <span className="plan-part-count">{`${b.done}/${b.total}`}</span>
-                </h3>
-                <ol className="dir-list">
-                  {b.duraks.map((d) => (
-                    <li key={d.name}>
-                      <Link href={durakHref(d.name)} className={d.done > 0 ? 'dir-item is-started' : 'dir-item'}>
-                        <span className="dir-num">{d.index}</span>
-                        <span className="dir-name">{d.name}</span>
-                        <span className="dir-count">{`${d.done}/${d.total}`}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
+            {kisimlar.map((k) => (
+              <section key={k.ad || 'diger'} className="plan-kisim" aria-labelledby={k.ad ? `kisim-${k.slug}` : undefined}>
+                {kisimlar.length > 1 && k.ad && (
+                  <h3 className="plan-kisim-head" id={`kisim-${k.slug}`}>
+                    <span>{k.ad}</span>
+                    <span className="plan-part-count">{`${nf.format(k.done)}/${nf.format(k.total)}`}</span>
+                  </h3>
+                )}
+                {k.bolumler.map((b) => (
+                  <section key={b.ad} className="plan-part" aria-labelledby={`bolum-${b.no}`}>
+                    <h4 className="plan-part-head" id={`bolum-${b.no}`}>
+                      {b.roman && <span className="plan-part-num">{b.roman}</span>}
+                      <span className="plan-part-name">{b.ad}</span>
+                      <span className="plan-part-count">{`${b.done}/${b.total}`}</span>
+                    </h4>
+                    <ol className="dir-list">
+                      {b.duraks.map((d) => (
+                        <li key={d.name}>
+                          <Link href={durakHref(d.name)} className={d.done > 0 ? 'dir-item is-started' : 'dir-item'}>
+                            <span className="dir-num">{d.index}</span>
+                            <span className="dir-name">{d.name}</span>
+                            <span className="dir-count">{`${d.done}/${d.total}`}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                ))}
               </section>
             ))}
           </div>

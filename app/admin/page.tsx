@@ -51,7 +51,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Params
   const cur: Params = { tur, durum, q, sayfa: String(page) };
 
   const count = (fn: (x: any) => any) => fn(supabase.from('posts').select('id', { count: 'exact', head: true }));
-  const [kitapAll, yaziAll, okunuyor, okundu, yazildi, planRows] = await Promise.all([
+  const [kitapAll, yaziAll, okunuyor, okundu, yazildi, planRows, muhRows] = await Promise.all([
     count((x) => x.eq('post_type', 'kitap_tahlili')),
     count((x) => x.neq('post_type', 'kitap_tahlili')),
     count((x) => x.eq('post_type', 'kitap_tahlili').eq('reading_status', 'okunuyor')),
@@ -59,8 +59,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Params
     count((x) => x.eq('post_type', 'kitap_tahlili').eq('reading_status', 'yazildi')),
     // Yeni okuma planı kurulduysa ★ eserler vardır
     count((x) => x.eq('post_type', 'kitap_tahlili').contains('tags', ['cekirdek'])),
+    // Mühendislik kısmı (#1016 ve sonrası) eklendi mi
+    count((x) => x.eq('post_type', 'kitap_tahlili').gte('reading_order', 1016).contains('tags', ['cekirdek'])),
   ]);
   const planReady = !planRows.error && (planRows.count || 0) > 0;
+  const muhReady = !muhRows.error && (muhRows.count || 0) > 0;
   const statusReady = !okunuyor.error;
 
   // "Yazılar": kitap tahlili olmayan her kayıt (kaldırılmış eski türler de burada görünür)
@@ -111,6 +114,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Params
         <div className="today-banner">
           Yeni okuma planı (1.015 eser, 108 durak) hazır; eski liste hâlâ sitede.{' '}
           <Link href="/admin/plan-kur">Okuma planını kur</Link>
+        </div>
+      )}
+
+      {planReady && !muhReady && (
+        <div className="today-banner">
+          Okuma planının yeni kısmı hazır: Mühendislik (498 standart ve el kitabı, 40 durak).{' '}
+          <Link href="/admin/plan-ekle">Mühendislik kısmını ekle</Link>
         </div>
       )}
 

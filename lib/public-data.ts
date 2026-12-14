@@ -190,7 +190,7 @@ export const getReadingList = cache(async (): Promise<ReadingList> => {
 
   const duraks = Array.from(byName.values());
   const bolumler: Bolum[] = BOLUMLER.map((p) => ({ ...p, duraks: [] as Durak[], total: 0, done: 0, core: 0 }));
-  const diger: Bolum = { no: bolumler.length + 1, roman: '', ad: 'Diğer', duraklar: [], duraks: [], total: 0, done: 0, core: 0 };
+  const diger: Bolum = { no: bolumler.length + 1, roman: '', ad: 'Diğer', kisim: '', duraklar: [], duraks: [], total: 0, done: 0, core: 0 };
   for (const d of duraks) {
     const b = (d.bolum && bolumler[d.bolum.no - 1]) || diger;
     b.duraks.push(d);

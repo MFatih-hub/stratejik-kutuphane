@@ -603,6 +603,20 @@ a.card:hover { text-decoration: none; box-shadow: var(--shadow-hover); }
 /* Bölümler: her bölüm bir başlık, altında durakları */
 .plan { margin-top: 32px; }
 .plan-part + .plan-part { margin-top: 44px; }
+/* Kısımlar: Ev kütüphanesi, Mühendislik */
+.plan-kisim + .plan-kisim { margin-top: 64px; }
+.plan-kisim-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 24px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
 .plan-part-head {
   display: flex;
   align-items: baseline;
@@ -618,7 +632,7 @@ a.card:hover { text-decoration: none; box-shadow: var(--shadow-hover); }
 }
 .plan-part-num {
   flex: 0 0 auto;
-  min-width: 34px;
+  min-width: 48px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
