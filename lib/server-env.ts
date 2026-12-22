@@ -14,18 +14,16 @@ export function serviceClient(): SupabaseClient | null {
 const RESEND_BASE = (process.env.RESEND_API_BASE || 'https://api.resend.com').replace(/\/$/, '');
 
 export const mailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
-export const newsletterEnabled = () => mailConfigured() && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 type Mail = {
   to: string | string[];
   subject: string;
   html: string;
   text?: string;
-  headers?: Record<string, string>;
   attachments?: { filename: string; content: string /* base64 */ }[];
 };
 
-/** Resend ile tek e-posta. */
+/** Resend ile tek e-posta (haftalık yedek için). */
 export async function sendMail(m: Mail): Promise<{ ok: boolean; error?: string }> {
   if (!mailConfigured()) return { ok: false, error: 'E-posta ayarları yapılmamış (RESEND_API_KEY, MAIL_FROM).' };
   const res = await fetch(`${RESEND_BASE}/emails`, {
@@ -35,21 +33,4 @@ export async function sendMail(m: Mail): Promise<{ ok: boolean; error?: string }
   });
   if (!res.ok) return { ok: false, error: `Resend ${res.status}: ${(await res.text()).slice(0, 300)}` };
   return { ok: true };
-}
-
-/** Resend toplu gönderim (en fazla 100'erli). */
-export async function sendBatch(mails: Mail[]): Promise<{ sent: number; errors: string[] }> {
-  const errors: string[] = [];
-  let sent = 0;
-  for (let i = 0; i < mails.length; i += 100) {
-    const chunk = mails.slice(i, i + 100).map((m) => ({ from: process.env.MAIL_FROM, ...m }));
-    const res = await fetch(`${RESEND_BASE}/emails/batch`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(chunk),
-    });
-    if (res.ok) sent += chunk.length;
-    else errors.push(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  }
-  return { sent, errors };
 }

@@ -5,30 +5,27 @@ const nextConfig = {
   // Görsel dönüştürme kapalı: görseller doğrudan Supabase'den gelir. Vercel'in
   // /_next/image servisi hiç kullanılmaz (dışarıdan kötüye kullanılamaz, ücret yazmaz).
   images: { unoptimized: true },
-  async redirects() {
-    // Kategori adresleri adlarıyla eşleşsin diye değişti; eski adresler kalıcı olarak yönlenir.
-    const map = {
-      teknoloji: 'muhendislik', jeopolitik: 'politika', bilim: 'sosyoloji',
-      ekonomi: 'finans', dusunce: 'felsefe', turkiye: 'tarih',
-    };
+  async headers() {
+    // Yazı tipi ve desen dosyalarının adında sürüm var (…-v2.woff2); değişince adı da değişir.
+    const immutable = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
     return [
-      ...Object.entries(map).map(([from, to]) => ({
-        source: `/kategori/${from}`,
-        destination: `/kategori/${to}`,
-        permanent: true,
-      })),
-      // Kaldırılan bölümler: eski bağlantılar boşa düşmesin
-      { source: '/okuma-bulteni', destination: '/', permanent: false },
-      { source: '/okuma-bulteni/:path*', destination: '/', permanent: false },
-      { source: '/admin/okuma-bulteni/:path*', destination: '/admin', permanent: false },
-      { source: '/kavram', destination: '/', permanent: false },
-      { source: '/kavram/:path*', destination: '/', permanent: false },
-      { source: '/admin/bugun', destination: '/admin/dem', permanent: true },
-      // Eski okuma listesine bağlı sayfalar (Kasım 2026'da yeni okuma planıyla kaldırıldı)
-      { source: '/izleme-listesi', destination: '/kitap-tahlilleri', permanent: false },
-      { source: '/admin/liste-duzenle', destination: '/admin', permanent: false },
-      // Yazdırma sayfası yönetim paneline taşındı
-      { source: '/yazdir/:id', destination: '/admin/yazdir/:id', permanent: true },
+      { source: '/fonts/:file*', headers: immutable },
+      { source: '/desen/:file*', headers: immutable },
+    ];
+  },
+  async redirects() {
+    // Aralık 2026: site yalnızca düşünce yazılarına indi. Kaldırılan bölümlerin
+    // adresleri ana sayfaya, eski yönetim ekranları yazı odasına gider.
+    const gone = ['/yazilar', '/kitap-tahlilleri', '/durak', '/kategori', '/dizi', '/abone', '/okuma-bulteni', '/kavram', '/izleme-listesi', '/eser', '/yazdir'];
+    const oldAdmin = 'dem|notlar|harita|ozet|hafta|analiz|aboneler|plan-kur|plan-ekle|kitap-tahlilleri|okuma-bulteni|bugun|liste-duzenle|yazdir';
+    return [
+      ...gone.flatMap((p) => [
+        { source: p, destination: '/', permanent: p === '/yazilar' },
+        { source: `${p}/:path*`, destination: '/', permanent: false },
+      ]),
+      { source: '/ara.json', destination: '/', permanent: false },
+      { source: `/admin/:eski(${oldAdmin})`, destination: '/admin', permanent: false },
+      { source: `/admin/:eski(${oldAdmin})/:path*`, destination: '/admin', permanent: false },
     ];
   },
 };

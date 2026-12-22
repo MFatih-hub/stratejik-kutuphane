@@ -3,9 +3,9 @@
 import { useState } from 'react';
 
 /**
- * Herkese açık sayfaları elle yeniler. Panelden yapılan kayıtlar bunu zaten
- * kendiliğinden yapar; Supabase'de doğrudan bir değişiklik yapıldığında kullanılır
- * (aksi hâlde sayfalar en geç bir gün içinde kendiliğinden yenilenir).
+ * Herkese açık sayfaları elle yeniler. Yazı odasından yapılan kayıtlar bunu
+ * zaten kendiliğinden yapar; Supabase'de doğrudan bir değişiklik yapıldığında
+ * kullanılır (yoksa sayfalar en geç bir gün içinde kendiliğinden yenilenir).
  */
 export default function RefreshButton() {
   const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'err'>('idle');
@@ -16,8 +16,8 @@ export default function RefreshButton() {
     setTimeout(() => setState('idle'), 2500);
   }
   return (
-    <button type="button" className="btn btn-sm" onClick={run} disabled={state === 'busy'}>
-      {state === 'ok' ? 'Site yenilendi' : state === 'err' ? 'Yenilenemedi' : 'Siteyi yenile'}
+    <button type="button" className="oda-metin-dugme" onClick={run} disabled={state === 'busy'}>
+      {state === 'ok' ? 'Sayfalar yenilendi' : state === 'err' ? 'Yenilenemedi' : 'Sayfaları yenile'}
     </button>
   );
 }

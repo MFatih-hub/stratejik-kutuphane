@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase-browser';
+import { Arma } from '@/components/ornaments';
 
 export default function LoginPage() {
   const router = useRouter();
-  const supabase = createClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -16,60 +17,32 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError('');
-
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-
+    const { error } = await createClient().auth.signInWithPassword({ email, password });
     if (error) {
-      setError(error.message);
+      setError(error.message === 'Invalid login credentials' ? 'E-posta ya da şifre yanlış.' : error.message);
       setLoading(false);
       return;
     }
-
     router.push('/admin');
     router.refresh();
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <h1 className="login-title">Giriş</h1>
-        <p className="login-sub">Zihin Haritası yönetimi</p>
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">E-posta</label>
-            <input
-              type="email"
-              className="input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoFocus
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Şifre</label>
-            <input
-              type="password"
-              className="input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          {error && (
-            <p style={{ color: 'var(--danger)', fontSize: 15, marginBottom: 14 }}>
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: '100%' }}>
-            {loading ? 'Giriş yapılıyor…' : 'Giriş yap'}
-          </button>
-        </form>
-      </div>
-    </div>
+    <main className="giris">
+      <Link href="/" aria-label="Ana sayfa"><Arma /></Link>
+      <h1>Yazı odası</h1>
+      <form onSubmit={handleSubmit}>
+        <label>
+          <span>E-posta</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus autoComplete="email" />
+        </label>
+        <label>
+          <span>Şifre</span>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        </label>
+        {error && <p className="giris-hata" role="alert">{error}</p>}
+        <button type="submit" disabled={loading}>{loading ? 'Giriliyor…' : 'Gir'}</button>
+      </form>
+    </main>
   );
 }

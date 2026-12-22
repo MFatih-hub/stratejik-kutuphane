@@ -1,31 +1,27 @@
-import { getCategoryName } from '@/lib/helpers';
-import { listYazilar } from '@/lib/public-data';
-import { AUTHOR_NAME, SITE_NAME, SITE_URL } from '@/lib/site';
+import { listEssays } from '@/lib/public-data';
+import { AUTHOR_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 
-// Statik: derlemede üretilir, CDN'den sunulur.
+// Statik: derlemede üretilir, CDN'den sunulur; saatte bir yenilenir.
 export const dynamic = 'force-static';
-// Saatte bir yenilenir (tek bir küçük dosya; maliyeti yok denecek kadar az).
 export const revalidate = 3600;
-
 
 function esc(s: string): string {
   return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
 export async function GET() {
-  const posts = (await listYazilar()).slice(0, 50);
-  const last = posts[0]?.published_at ? new Date(posts[0].published_at).toUTCString() : new Date().toUTCString();
+  const essays = (await listEssays()).slice(0, 50);
+  const last = essays[0]?.published_at ? new Date(essays[0].published_at).toUTCString() : new Date().toUTCString();
 
-  const items = posts.map((p) => {
-    const url = `${SITE_URL}/yazi/${p.slug}`;
+  const items = essays.map((e) => {
+    const url = `${SITE_URL}/yazi/${e.slug}`;
     return `
     <item>
-      <title>${esc(p.title)}</title>
+      <title>${esc(e.title)}</title>
       <link>${url}</link>
       <guid isPermaLink="true">${url}</guid>
-      ${p.published_at ? `<pubDate>${new Date(p.published_at).toUTCString()}</pubDate>` : ''}
-      <description>${esc(p.excerpt || p.subtitle || '')}</description>
-      <category>${esc(getCategoryName(p.category))}</category>
+      ${e.published_at ? `<pubDate>${new Date(e.published_at).toUTCString()}</pubDate>` : ''}
+      <description>${esc(e.subtitle || e.excerpt || '')}</description>
       <dc:creator>${esc(AUTHOR_NAME)}</dc:creator>
     </item>`;
   }).join('');
@@ -35,7 +31,7 @@ export async function GET() {
   <channel>
     <title>${esc(SITE_NAME)}</title>
     <link>${SITE_URL}</link>
-    <description>${esc(`${AUTHOR_NAME} — denemeler ve kitap tahlilleri`)}</description>
+    <description>${esc(SITE_DESCRIPTION)}</description>
     <language>tr-TR</language>
     <lastBuildDate>${last}</lastBuildDate>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />${items}

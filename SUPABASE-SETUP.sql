@@ -1,62 +1,85 @@
--- ============================================================
--- ZIHIN HARITASI BLOG — DATABASE SETUP
--- ============================================================
--- Bu SQL'i Supabase SQL Editor'a yapıştırıp Run bas.
--- Eski tabloları (varsa) silip, blog için temiz yapıyı kurar.
--- ============================================================
+-- =========================================================================
+-- Zihin Haritası — veritabanı kurulumu (YENİ bir Supabase projesi için)
+--
+-- Mevcut siteye bunu çalıştırma: eski siteden geçiş için
+-- SUPABASE-TEMIZLIK.sql yeterli. Bu dosya sitenin sıfırdan kurulumu içindir.
+-- Supabase → SQL Editor → New query: tamamını yapıştır, Run.
+-- =========================================================================
 
--- Eski tabloları temizle (varsa)
-DROP TABLE IF EXISTS attachments CASCADE;
-DROP TABLE IF EXISTS resources CASCADE;
-DROP TABLE IF EXISTS posts CASCADE;
-
--- Posts tablosu (yazılar)
-CREATE TABLE posts (
+-- Yazılar
+CREATE TABLE IF NOT EXISTS public.posts (
   id SERIAL PRIMARY KEY,
   slug TEXT UNIQUE NOT NULL,
   title TEXT NOT NULL,
   subtitle TEXT,
-  content TEXT NOT NULL,
+  content TEXT NOT NULL DEFAULT '',
+  content_format TEXT NOT NULL DEFAULT 'html',
   excerpt TEXT,
-  cover_image_url TEXT,
-  category TEXT NOT NULL,
-  tags TEXT[] DEFAULT '{}',
+  bibliography TEXT,
   reading_minutes INTEGER DEFAULT 1,
+  post_type TEXT NOT NULL DEFAULT 'yazi',
+  category TEXT NOT NULL DEFAULT 'yazi',
   is_published BOOLEAN DEFAULT FALSE,
   published_at TIMESTAMPTZ,
-  view_count INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS idx_posts_published ON public.posts(post_type, is_published, published_at DESC);
 
-CREATE INDEX idx_posts_slug ON posts(slug);
-CREATE INDEX idx_posts_category ON posts(category);
-CREATE INDEX idx_posts_published ON posts(is_published, published_at DESC);
+-- Yönetici: girişteki e-posta adresinin SHA-256 özeti (adres açıkça yazılmaz).
+-- Kendi adresinin özetini koy: SELECT encode(sha256(lower('adres@ornek.com')::bytea), 'hex');
+-- Aynı özet lib/admin-identity.ts dosyasında da olmalı.
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT COALESCE(
+    pg_catalog.encode(
+      pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(auth.jwt() ->> 'email'), 'UTF8')),
+      'hex'
+    ) = '697475100bc035613b0d398a7192dd51f52928efa9f5419b2f6d2defaab68db6',
+    FALSE
+  );
+$$;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 
--- RLS aktif
-ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
+-- Erişim: herkes yayındaki yazıları okur; yazmak yalnızca yöneticinin
+ALTER TABLE public.posts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "public_read_published" ON public.posts;
+DROP POLICY IF EXISTS "admin_all" ON public.posts;
+CREATE POLICY "public_read_published" ON public.posts FOR SELECT USING (is_published = TRUE);
+CREATE POLICY "admin_all" ON public.posts FOR ALL TO authenticated
+  USING ((SELECT public.is_admin())) WITH CHECK ((SELECT public.is_admin()));
 
--- Politikalar
-CREATE POLICY "public_read_published" ON posts FOR SELECT USING (is_published = TRUE);
-CREATE POLICY "auth_read_all" ON posts FOR SELECT TO authenticated USING (true);
-CREATE POLICY "auth_insert" ON posts FOR INSERT TO authenticated WITH CHECK (true);
-CREATE POLICY "auth_update" ON posts FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "auth_delete" ON posts FOR DELETE TO authenticated USING (true);
-
--- Otomatik updated_at güncelleme
-CREATE OR REPLACE FUNCTION update_updated_at_column()
+-- updated_at kendiliğinden güncellensin
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
-
-DROP TRIGGER IF EXISTS set_posts_updated_at ON posts;
+DROP TRIGGER IF EXISTS set_posts_updated_at ON public.posts;
 CREATE TRIGGER set_posts_updated_at
-  BEFORE UPDATE ON posts
+  BEFORE UPDATE ON public.posts
   FOR EACH ROW
-  EXECUTE FUNCTION update_updated_at_column();
+  EXECUTE FUNCTION public.update_updated_at_column();
 
--- Kontrol: tablo oluştu mu?
-SELECT 'Posts tablosu hazır. Şimdi ilk yazını yazabilirsin.' AS durum;
+-- Yazılardaki görseller için herkese açık kova (adı NEXT_PUBLIC_BUCKET_NAME ile aynı)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('documentspdfs', 'documentspdfs', TRUE)
+ON CONFLICT (id) DO NOTHING;
+DROP POLICY IF EXISTS "gorsel_yukle" ON storage.objects;
+DROP POLICY IF EXISTS "gorsel_degistir" ON storage.objects;
+DROP POLICY IF EXISTS "gorsel_sil" ON storage.objects;
+CREATE POLICY "gorsel_yukle" ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'documentspdfs' AND (SELECT public.is_admin()));
+CREATE POLICY "gorsel_degistir" ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'documentspdfs' AND (SELECT public.is_admin()))
+  WITH CHECK (bucket_id = 'documentspdfs' AND (SELECT public.is_admin()));
+CREATE POLICY "gorsel_sil" ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'documentspdfs' AND (SELECT public.is_admin()));
+
+SELECT 'Zihin Haritası veritabanı hazır' AS durum;

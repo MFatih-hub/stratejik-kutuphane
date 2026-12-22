@@ -1,21 +1,19 @@
 import { redirect, notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase-server';
-import { fetchEditorLists } from '@/lib/editor-lists';
-import { newsletterEnabled } from '@/lib/server-env';
-import EditorClient from './editor-client';
+import EditorClient, { type EditorPost } from './editor-client';
 
-export const revalidate = 0;
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Yazı' };
+
+const FIELDS = 'id, slug, title, subtitle, content, content_format, excerpt, bibliography, is_published, published_at';
 
 export default async function EditPostPage({ params }: { params: { id: string } }) {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/giris');
 
-  const [{ data: post }, lists] = await Promise.all([
-    supabase.from('posts').select('*').eq('id', Number(params.id)).single(),
-    fetchEditorLists(supabase),
-  ]);
-
+  const { data: post } = await supabase.from('posts').select(FIELDS).eq('id', Number(params.id)).eq('post_type', 'yazi').maybeSingle();
   if (!post) notFound();
-  return <EditorClient post={post} modules={lists.modules} seriesNames={lists.series} newsletter={newsletterEnabled()} />;
+  return <EditorClient post={post as EditorPost} />;
 }
